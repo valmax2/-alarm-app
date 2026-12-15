@@ -208,8 +208,24 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
               ),
 
               // 2. Orologio gigante con effetto pulse
-              ScaleTransition(
-                scale: _pulseAnimation,
+              AnimatedBuilder(
+                animation: _pulseAnimation,
+                builder: (context, child) {
+                  // 0..1 = stessa curva dell'urlo (sale e scende in 2.4s)
+                  final s = ((_pulseAnimation.value - 0.95) / 0.1).clamp(0.0, 1.0);
+                  final t = DateTime.now().microsecondsSinceEpoch / 1e6;
+                  // Tremore: più l'urlo è forte, più l'orologio vibra
+                  final dx = sin(t * 83) * 7 * s * s;
+                  final dy = cos(t * 97) * 5 * s * s;
+                  final rot = sin(t * 61) * 0.05 * s * s;
+                  return Transform.translate(
+                    offset: Offset(dx, dy),
+                    child: Transform.rotate(
+                      angle: rot,
+                      child: Transform.scale(scale: 0.92 + 0.22 * s, child: child),
+                    ),
+                  );
+                },
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
