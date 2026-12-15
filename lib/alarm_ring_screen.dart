@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 enum UnlockMode { swipe, mathPuzzle }
@@ -29,6 +30,9 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
 
+  // Urlo in loop: 2.4s = un ciclo completo della pulsazione (1200ms + reverse)
+  final AudioPlayer _screamPlayer = AudioPlayer();
+
   // Stato Swipe Gesture
   double _dragPosition = 0.0;
   final double _maxDragWidth = 260.0;
@@ -55,11 +59,22 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
+    _startScream();
     _generateMathPuzzle();
+  }
+
+  Future<void> _startScream() async {
+    try {
+      await _screamPlayer.setReleaseMode(ReleaseMode.loop);
+      await _screamPlayer.play(AssetSource('scream.wav'));
+    } catch (e) {
+      debugPrint('Impossibile riprodurre l\'urlo: $e');
+    }
   }
 
   @override
   void dispose() {
+    _screamPlayer.dispose();
     _pulseController.dispose();
     super.dispose();
   }
@@ -93,6 +108,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
 
     if (selected == _correctAnswer) {
       // Risposta corretta: Spegni sveglia
+      _screamPlayer.stop();
       widget.onDismissed();
     } else {
       // Risposta errata: Genera un nuovo enigma dopo una breve vibrazione visiva
@@ -381,6 +397,7 @@ class _AlarmRingScreenState extends State<AlarmRingScreen>
               onHorizontalDragEnd: (details) {
                 if (_dragPosition >= _maxDragWidth * 0.85) {
                   // Sblocco completato!
+                  _screamPlayer.stop();
                   widget.onDismissed();
                 } else {
                   // Ritorna indietro con effetto molla
